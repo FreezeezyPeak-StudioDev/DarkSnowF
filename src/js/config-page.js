@@ -133,6 +133,7 @@ async function resetSettings() {
       localStorage.removeItem('wallpaperHeight');
       localStorage.removeItem('wallpaperAnimated');
       localStorage.removeItem('wallpaperPool');
+      if (typeof dsVideoBlobBorrar === 'function') dsVideoBlobBorrar();
     }
     await showInfo('alertReset', 'Configuración restaurada\n\nAbre una nueva pestaña para ver los cambios.', 'cfgTitle', 'Configuración');
     try {
@@ -325,6 +326,7 @@ function bindControls() {
     if (val === 'default') {
       localStorage.removeItem('wallpaper');
       localStorage.removeItem('wallpaperSize');
+      if (typeof dsVideoBlobBorrar === 'function') dsVideoBlobBorrar();
     } else {
       localStorage.setItem('wallpaper', val);
       localStorage.setItem('wallpaperSize', 'cover');
@@ -377,6 +379,17 @@ function bindControls() {
   };
   if (wpPreset) wpPreset.addEventListener('change', () => { wpUrl.value = ''; applyWallpaperNow(); });
   if (wpUrl) wpUrl.addEventListener('change', applyWallpaperNow);
+
+  // Sonido del video de fondo: misma clave que el botón flotante del inicio
+  // y el botón del popup (wallpaperVideoMuted: '1' = silenciado).
+  const wpVideoSound = document.getElementById('wpVideoSound');
+  if (wpVideoSound) {
+    try { wpVideoSound.checked = localStorage.getItem('wallpaperVideoMuted') !== '1'; } catch (e) {}
+    wpVideoSound.addEventListener('change', () => {
+      try { localStorage.setItem('wallpaperVideoMuted', wpVideoSound.checked ? '0' : '1'); } catch (e) {}
+      try { if (typeof dsAplicarSonidoVideo === 'function') dsAplicarSonidoVideo(); } catch (e2) {}
+    });
+  }
 
   // Rotación: sembrar presets la primera vez + gestionar pool
   const PRESET_URLS = [

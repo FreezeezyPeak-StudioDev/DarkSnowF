@@ -1,4 +1,4 @@
-"""DarkSnowF v1.1.3 - FreezeezyPeak.
+"""DarkSnowF v2.0.0 - FreezeezyPeak.
 
 Empaqueta DarkSnowF en .xpi con rutas `/` para Firefox.
 Incluye solo los archivos de la extension; excluye versiones, editor,

@@ -65,6 +65,7 @@
   color: var(--ds-text, #e8eef8);
   font-size: 0.95rem;
   line-height: 1.5;
+  white-space: pre-line;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 

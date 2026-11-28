@@ -14,7 +14,7 @@
 
 <div align="center">
 
-![DarkSnowF](https://img.shields.io/badge/DarkSnowF-v1.1.3-blue?style=for-the-badge&logo=firefox)
+![DarkSnowF](https://img.shields.io/badge/DarkSnowF-v2.0.0-blue?style=for-the-badge&logo=firefox)
 
 ## DarkSnowF
 
@@ -53,6 +53,17 @@ Experiencia oscura, personalizable y completa. Buscador multi-motor, accesos rá
 - **Nieve Animada** — Efectos navideños y easter eggs
 - **100% Local** — Sin nube, sin rastreo, todo en tu navegador
 
+### Novedades 2.0.0
+
+- **Fondos animados y de video** — Imágenes animadas (GIF, WebP, APNG) y videos (MP4, WebM) por archivo local (hasta 256 MB en IndexedDB) o URL, con vista previa y rotación.
+- **Sonido del video** — Fundido suave al silenciar/activar; botón flotante en el inicio, opción en Configuración y en el popup.
+- **Clic central en accesos** — La rueda del ratón sobre un acceso abre una ventana nueva e independiente del navegador.
+- **Rueda entre categorías** — La rueda en cualquier parte de la página cambia de categoría (General y las personalizadas).
+- **Pantalla de carga** — Animación con logo para equipos lentos, con auto-ocultado de respaldo.
+- **Validación de fondos** — Si una imagen o video falla, se restaura el fondo predeterminado (nunca pantalla negra).
+- **Sistema de Novedades** — Aviso automático al actualizar (de versión X a Y con lista numerada), modal con logo y créditos, botón NEWS en el menú y flotante con animación de atención.
+- **Mi web** — Enlaces a freezeezypeak-web.freezeezypeak.workers.dev en Redes, Créditos y popup.
+
 ### Novedades 1.1.3
 
 - Corregido el aviso de compatibilidad con CatCursorF para que aparezca una sola vez por instalación.
@@ -65,7 +76,7 @@ Experiencia oscura, personalizable y completa. Buscador multi-motor, accesos rá
 DarkSnowF/
 ├── Index.html                  ← inicio (buscador, accesos, categorías, logo)
 ├── popup.html                  ← mini menú del icono (redes, perfiles, ventana)
-├── manifest.json               ← MV3 v1.1.3 (newtab, homepage, fondo worker+scripts)
+├── manifest.json               ← MV3 v2.0.0 (newtab, homepage, fondo worker+scripts)
 ├── .vscode/settings.json       ← solo editor, excluido del XPI
 ├── build.py                    ← genera el XPI para AMO y GitHub
 ├── pages/
@@ -81,7 +92,7 @@ DarkSnowF/
 │       └── UI/ (18 SVG)        ← iconos de interfaz
 ├── src/
 │   ├── css/ (8)                ← cursor, dialogs, index-styles, main, menu, modals, movil, themes
-│   └── js/ (23)
+│   └── js/ (24)
 │       ├── index-app.js        ← aplicación principal (accesos, grupos con icono, perfiles)
 │       ├── almacen.js          ← guardado verificado
 │       ├── persistencia.js     ← espejo en chrome.storage.local
@@ -96,10 +107,11 @@ DarkSnowF/
 │       ├── onboarding.js       ← bienvenida
 │       ├── i18n.js             ← idiomas inicio
 │       ├── i18n-pages.js       ← idiomas páginas
+│       ├── releases.js         ← notas de versión ES/EN (novedades)
 │       └── clock, snow, festive, rotate, search-suggest, cat-remote, menu, modals
 ├── utils/dialogs.js            ← diálogos (confirm, prompt, subida de imagen, selector de emojis)
 ├── themes/ (oscuro, claro)     ← temas
-└── versions/ (V1.0, V1.1.0, V1.1.1, V1.1.2, V1.1.3) ← paquetes XPI
+└── versions/ (V1.0, V1.1.0, V1.1.1, V1.1.2, V1.1.3, V2.0.0) ← paquetes XPI
 ```
 ### Cómo Usar
 
@@ -156,6 +168,17 @@ Dark, customizable, complete experience. Multi-engine search, draggable shortcut
 - **Animated Snow** — Holiday effects and easter eggs
 - **100% Local** — No cloud, no tracking, everything in your browser
 
+### What's New in 2.0.0
+
+- **Animated & video wallpapers** — Animated images (GIF, WebP, APNG) and videos (MP4, WebM) via local file (up to 256 MB in IndexedDB) or URL, with preview and rotation.
+- **Video sound** — Smooth fade on mute/unmute; floating button on home, option in Settings and in the popup.
+- **Middle-click shortcuts** — Mouse wheel click on a shortcut opens a new independent browser window.
+- **Scroll between categories** — Mouse wheel anywhere on the page switches categories (General and custom ones).
+- **Loading screen** — Logo animation for slow devices, with CSS auto-hide fallback.
+- **Wallpaper validation** — If an image or video fails, the default background is restored (never a black screen).
+- **What's New system** — Automatic update notice (from version X to Y with numbered list), modal with logo and credits, NEWS button in menu and floating with attention animation.
+- **My web** — Links to freezeezypeak-web.freezeezypeak.workers.dev in Socials, Credits and popup.
+
 ### What's New in 1.1.3
 
 - Fixed the CatCursorF compatibility notice so it appears only once per installation.
@@ -168,7 +191,7 @@ Dark, customizable, complete experience. Multi-engine search, draggable shortcut
 DarkSnowF/
 ├── Index.html                  ← home (search, shortcuts, categories, logo)
 ├── popup.html                  ← toolbar popup (socials, profiles, window)
-├── manifest.json               ← MV3 v1.1.3 (newtab, homepage, worker+scripts background)
+├── manifest.json               ← MV3 v2.0.0 (newtab, homepage, worker+scripts background)
 ├── .vscode/settings.json       ← editor only, excluded from XPI
 ├── build.py                    ← builds the XPI for AMO and GitHub
 ├── pages/
@@ -184,7 +207,7 @@ DarkSnowF/
 │       └── UI/ (18 SVG)        ← interface icons
 ├── src/
 │   ├── css/ (8)                ← cursor, dialogs, index-styles, main, menu, modals, movil, themes
-│   └── js/ (23)
+│   └── js/ (24)
 │       ├── index-app.js        ← main app (shortcuts, icon groups, profiles)
 │       ├── almacen.js          ← verified storage
 │       ├── persistencia.js     ← chrome.storage.local mirror
@@ -199,10 +222,11 @@ DarkSnowF/
 │       ├── onboarding.js       ← welcome flow
 │       ├── i18n.js             ← home locales
 │       ├── i18n-pages.js       ← pages locales
+│       ├── releases.js         ← version notes ES/EN (what's new)
 │       └── clock, snow, festive, rotate, search-suggest, cat-remote, menu, modals
 ├── utils/dialogs.js            ← dialogs (confirm, prompt, image upload, emoji picker)
 ├── themes/ (oscuro, claro)     ← themes
-└── versions/ (V1.0, V1.1.0, V1.1.1, V1.1.2, V1.1.3) ← XPI packages
+└── versions/ (V1.0, V1.1.0, V1.1.1, V1.1.2, V1.1.3, V2.0.0) ← XPI packages
 ```
 
 

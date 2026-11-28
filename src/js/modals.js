@@ -118,15 +118,44 @@
     g4.appendChild(el('label', null, tr('wpUpload')));
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
-    fileInput.accept = 'image/*';
+    fileInput.accept = 'image/*,video/*';
     fileInput.style.display = 'none';
     const fileBtn = el('button', 'ds-file-btn', tr('wpChooseFile'));
     fileBtn.type = 'button';
     fileBtn.addEventListener('click', () => fileInput.click());
     const fileName = el('small', null, '');
-    fileInput.addEventListener('change', () => {
+    fileInput.addEventListener('change', async () => {
       const f = fileInput.files[0];
       if (!f) return;
+      const esVideo = (f.type && f.type.indexOf('video/') === 0)
+        || /\.(mp4|webm|ogv|m4v)$/i.test(f.name || '');
+      if (esVideo) {
+        // Video local: se guarda en IndexedDB (hasta 256 MB), no en localStorage.
+        const maxBytes = (typeof DS_WP_VIDEO_MAX === 'number') ? DS_WP_VIDEO_MAX : 256 * 1024 * 1024;
+        if (f.size > maxBytes) {
+          const bigMsg = tr('wpVideoBig');
+          fileName.textContent = bigMsg !== 'wpVideoBig' ? bigMsg : 'El video supera 256 MB: es demasiado grande para guardarlo.';
+          return;
+        }
+        let ok = false;
+        try {
+          ok = (typeof dsVideoBlobGuardar === 'function') ? await dsVideoBlobGuardar(f) : false;
+        } catch (err) { ok = false; }
+        if (!ok) {
+          const failMsg = tr('wpVideoFail');
+          fileName.textContent = failMsg !== 'wpVideoFail' ? failMsg : 'No se pudo guardar el video.';
+          return;
+        }
+        try {
+          localStorage.setItem('wallpaper', DS_WP_VIDEO_TAG);
+          localStorage.setItem('wallpaperSize', 'cover');
+          fileName.textContent = f.name;
+          const objUrl = URL.createObjectURL(f);
+          showVideoPreview(objUrl);
+          note.textContent = tr('wpSaved');
+        } catch (err) {}
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
@@ -134,6 +163,7 @@
           localStorage.setItem('wallpaperSize', 'cover');
           fileName.textContent = f.name;
           const cssPrev = (typeof dsCssUrl === 'function') ? dsCssUrl(ev.target.result) : String(ev.target.result || '').replace(/'/g, '%27');
+          preview.innerHTML = '';
           preview.style.backgroundImage = "url('" + cssPrev + "')";
           previewBox.style.display = 'block';
           note.textContent = tr('wpSaved');
@@ -194,13 +224,35 @@
     form.appendChild(previewBox);
     const note = el('div', 'ds-saved-note', '');
 
+    function showVideoPreview(url) {
+      preview.innerHTML = '';
+      preview.style.backgroundImage = '';
+      const v = document.createElement('video');
+      v.src = url;
+      v.muted = true;
+      v.loop = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+      preview.appendChild(v);
+      previewBox.style.display = 'block';
+    }
+
     function showPreview(url) {
       if (url && url !== 'default') {
         const full = (typeof resolveWp === 'function') ? resolveWp(url) : url;
+        if (typeof esVideoWallpaper === 'function' && esVideoWallpaper(full)) {
+          preview.style.backgroundImage = '';
+          showVideoPreview(full);
+          return;
+        }
         const cssFull = (typeof dsCssUrl === 'function') ? dsCssUrl(full) : String(full || '').replace(/'/g, '%27');
+        preview.innerHTML = '';
         preview.style.backgroundImage = "url('" + cssFull + "')";
         previewBox.style.display = 'block';
       } else {
+        preview.innerHTML = '';
+        preview.style.backgroundImage = '';
         previewBox.style.display = 'none';
       }
     }
@@ -240,6 +292,7 @@
       localStorage.removeItem('wallpaperWidth');
       localStorage.removeItem('wallpaperHeight');
       localStorage.removeItem('wallpaperAnimated');
+      if (typeof dsVideoBlobBorrar === 'function') dsVideoBlobBorrar();
       form.reset();
       previewBox.style.display = 'none';
       gCustom.style.display = 'none';
@@ -274,6 +327,7 @@
         localStorage.removeItem('wallpaperSize');
         localStorage.removeItem('wallpaperWidth');
         localStorage.removeItem('wallpaperHeight');
+        if (typeof dsVideoBlobBorrar === 'function') dsVideoBlobBorrar();
       } else {
         try {
           localStorage.setItem('wallpaper', val);

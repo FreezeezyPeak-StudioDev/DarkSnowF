@@ -723,6 +723,7 @@ select option {
   background-position: center;
   border: 2px solid rgba(255,255,255,0.1);
   margin-top: 8px;
+  overflow: hidden;
 }
 
 /* Responsive */
@@ -1315,3 +1316,232 @@ select:focus-visible {
 }
 
 /* Modales de confirmación personalizados: ver src/css/dialogs.css */
+
+/* ==================== PANTALLA DE CARGA ==================== */
+#ds-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #0a0f19;
+  color: #e8eef8;
+  transition: opacity 0.45s ease;
+  /* Si el JS no llega a ocultarla, se auto-oculta a los ~7 s (PC lenta) */
+  animation: dsLoaderAutoHide 0.5s ease 7s forwards;
+}
+#ds-loader.done {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes dsLoaderAutoHide {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+.ds-loader-spin {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 4px solid rgba(0, 102, 178, 0.25);
+  border-top-color: #0066B2;
+  animation: dsLoaderSpin 0.9s linear infinite;
+}
+@keyframes dsLoaderSpin {
+  to { transform: rotate(360deg); }
+}
+.ds-loader-txt {
+  font-size: 0.85rem;
+  letter-spacing: 0.4px;
+  color: #9aa7c4;
+}
+
+/* ==================== BOTÓN DE SONIDO DEL VIDEO ==================== */
+.ds-video-sound {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 300;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+  color: #e8eef8;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.ds-video-sound:hover {
+  background: rgba(0, 51, 102, 0.45);
+  border-color: #0066B2;
+  transform: scale(1.06);
+}
+.ds-video-sound:active {
+  transform: scale(0.95);
+}
+
+/* ==================== BOTÓN NEWS (novedades) ==================== */
+/* Textura azul animada: brillo que recorre el botón en bucle. */
+.sidebar-link.news {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(0, 102, 178, 0.55);
+  background: linear-gradient(110deg,
+    rgba(0, 102, 178, 0.28),
+    rgba(0, 102, 178, 0.06) 40%,
+    rgba(0, 102, 178, 0.28) 60%,
+    rgba(0, 102, 178, 0.06));
+  background-size: 220% 100%;
+  animation: dsNewsShine 3.4s ease-in-out infinite;
+}
+.sidebar-link.news::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-18deg);
+  animation: dsNewsSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes dsNewsShine {
+  0%, 100% { background-position: 0% 0; }
+  50% { background-position: 100% 0; }
+}
+@keyframes dsNewsSweep {
+  0% { left: -60%; }
+  55%, 100% { left: 130%; }
+}
+.sidebar-link.news span {
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  color: #7cc4ff;
+}
+.sidebar-link.news:hover {
+  border-color: #4da3ff;
+  background-color: rgba(0, 51, 102, 0.3);
+}
+
+/* ==================== LOADER: logo animado ==================== */
+.ds-loader-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  animation: dsLoaderLogo 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px rgba(0, 102, 178, 0.55));
+}
+@keyframes dsLoaderLogo {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+/* ==================== BOTÓN NEWS FLOTANTE ==================== */
+/* Esquina inferior derecha, encima del botón de sonido del video.
+   Con .attention pulsa (grande/pequeño) hasta que el usuario lo toca. */
+.ds-news-float {
+  position: fixed;
+  right: 14px;
+  bottom: 64px;
+  z-index: 300;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 102, 178, 0.6);
+  background: linear-gradient(110deg, rgba(0, 102, 178, 0.35), rgba(0, 102, 178, 0.12));
+  color: #7cc4ff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+.ds-news-float:hover {
+  background: rgba(0, 51, 102, 0.45);
+  border-color: #4da3ff;
+}
+.ds-news-float:active {
+  transform: scale(0.94);
+}
+.ds-news-float.attention {
+  animation: dsNewsPulse 1.6s ease-in-out infinite;
+}
+@keyframes dsNewsPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(0, 102, 178, 0.55);
+  }
+  50% {
+    transform: scale(1.16);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 0 12px rgba(0, 102, 178, 0);
+  }
+}
+
+/* ==================== MODAL DE NOVEDADES ==================== */
+.ds-news-modal {
+  max-width: 480px;
+  text-align: center;
+}
+.ds-news-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 14px rgba(0, 102, 178, 0.5));
+}
+.ds-news-version {
+  color: #9aa7c4;
+  font-size: 0.85rem;
+  margin: 0 0 14px 0;
+  min-height: 1.2em;
+}
+.ds-news-list {
+  text-align: left;
+  margin: 0 auto 18px auto;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.ds-news-item {
+  display: flex;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #e8eef8;
+}
+.ds-news-num {
+  color: #7cc4ff;
+  font-weight: 700;
+  flex-shrink: 0;
+  min-width: 1.6em;
+}
+.ds-news-org {
+  font-size: 0.8rem;
+  color: #8fa2c8;
+  margin: 0 0 18px 0;
+  letter-spacing: 0.3px;
+}
+.ds-news-org strong {
+  color: #e8eef8;
+}
+.ds-news-org-sep {
+  margin: 0 6px;
+  opacity: 0.6;
+}
+.ds-news-link {
+  color: #7cc4ff;
+  text-decoration: none;
+}
+.ds-news-link:hover {
+  text-decoration: underline;
+}

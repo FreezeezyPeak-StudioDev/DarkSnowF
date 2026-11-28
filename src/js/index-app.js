@@ -47,6 +47,65 @@ function cssUrl(u) {
   return String(u || '').replace(/'/g, '%27').replace(/"/g, '%22').replace(/[\r\n]/g, '');
 }
 
+/**
+ * Vista previa del fondo en el modal: imagen vía CSS o video con <video>.
+ * @param {string} src URL/dataURL/objeto del fondo.
+ * @param {boolean} esVideo Si el fondo es video.
+ */
+let previewObjUrl = null;
+function mostrarVistaPreviaFondo(src, esVideo) {
+  try { if (previewObjUrl) { URL.revokeObjectURL(previewObjUrl); previewObjUrl = null; } } catch (e) {}
+  previewContainer.style.display = 'block';
+  wallpaperPreview.innerHTML = '';
+  if (esVideo) {
+    wallpaperPreview.style.backgroundImage = '';
+    const v = document.createElement('video');
+    v.src = src;
+    v.muted = true;
+    v.loop = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    v.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:8px;';
+    wallpaperPreview.appendChild(v);
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  } else {
+    wallpaperPreview.style.backgroundImage = `url('${cssUrl(src)}')`;
+  }
+}
+
+/**
+ * Aplica un fondo de imagen validándolo antes: si la URL no carga
+ * (404, sin conexión, formato inválido), vuelve al fondo predeterminado
+ * en vez de dejar la página sin fondo.
+ * @param {string} full URL ya resuelta.
+ * @param {string} size cover | contain | auto | custom.
+ * @param {string|null} w Ancho px (modo custom).
+ * @param {string|null} h Alto px (modo custom).
+ */
+function dsAplicarFondoImagen(full, size, w, h) {
+  const aplicar = (url) => {
+    document.body.style.backgroundImage = `url('${cssUrl(url)}')`;
+    document.body.style.backgroundSize = size;
+    if (size === 'custom' && w && h) {
+      document.body.style.backgroundSize = `${w}px ${h}px`;
+    }
+  };
+  aplicar(full);
+  try {
+    const im = new Image();
+    let settled = false;
+    im.onload = () => { settled = true; };
+    im.onerror = () => {
+      if (settled) return;
+      settled = true;
+      const d = (typeof defaultWallpaper === 'function') ? defaultWallpaper() : null;
+      const def = d ? ((typeof resolveWp === 'function') ? resolveWp(d) : d) : null;
+      if (def && def !== full) aplicar(def);
+    };
+    im.src = full;
+  } catch (e) {}
+}
+
 // Cargar fondo guardado (o rotado)
 function loadWallpaper() {
   let saved = null;
@@ -65,12 +124,20 @@ function loadWallpaper() {
 
   if (saved && saved !== 'default') {
     const full = (typeof resolveWp === 'function') ? resolveWp(saved) : saved;
-    document.body.style.backgroundImage = `url('${cssUrl(full)}')`;
-    document.body.style.backgroundSize = savedSize;
-    
-    if (savedSize === 'custom' && savedWidth && savedHeight) {
-      document.body.style.backgroundSize = `${savedWidth}px ${savedHeight}px`;
+    if (typeof esVideoWallpaper === 'function' && esVideoWallpaper(saved)) {
+      // Video: se reproduce con <video> fijo, no con background-image.
+      try { document.body.style.backgroundImage = ''; } catch (e) {}
+      if (saved === DS_WP_VIDEO_TAG && typeof dsAplicarVideoGuardado === 'function') {
+        dsAplicarVideoGuardado(savedSize);
+      } else if (typeof aplicarVideoFondo === 'function') {
+        aplicarVideoFondo(saved, savedSize);
+      }
+      return;
     }
+    if (typeof quitarVideoFondo === 'function') quitarVideoFondo();
+    dsAplicarFondoImagen(full, savedSize, savedWidth, savedHeight);
+  } else if (typeof quitarVideoFondo === 'function') {
+    quitarVideoFondo();
   }
 }
 
@@ -91,6 +158,8 @@ function saveWallpaper(url, size, width, height) {
       localStorage.removeItem('wallpaperHeight');
       document.body.style.backgroundImage = '';
       document.body.style.backgroundSize = 'cover';
+      if (typeof quitarVideoFondo === 'function') quitarVideoFondo();
+      if (typeof dsVideoBlobBorrar === 'function') dsVideoBlobBorrar();
       return true;
     }
     const guardar = (typeof DSAlmacen !== 'undefined' && DSAlmacen.guardarTexto)
@@ -98,14 +167,22 @@ function saveWallpaper(url, size, width, height) {
       : (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
     const ok1 = guardar('wallpaper', url);
     const ok2 = guardar('wallpaperSize', size);
+    if (typeof esVideoWallpaper === 'function' && esVideoWallpaper(url)) {
+      try { document.body.style.backgroundImage = ''; } catch (e) {}
+      if (url === DS_WP_VIDEO_TAG && typeof dsAplicarVideoGuardado === 'function') {
+        dsAplicarVideoGuardado(size);
+      } else if (typeof aplicarVideoFondo === 'function') {
+        aplicarVideoFondo(url, size);
+      }
+      return ok1 && ok2;
+    }
+    if (typeof quitarVideoFondo === 'function') quitarVideoFondo();
     const full = (typeof resolveWp === 'function') ? resolveWp(url) : url;
-    document.body.style.backgroundImage = `url('${cssUrl(full)}')`;
-    document.body.style.backgroundSize = size;
+    dsAplicarFondoImagen(full, size, width, height);
 
     if (size === 'custom' && width && height) {
       guardar('wallpaperWidth', width);
       guardar('wallpaperHeight', height);
-      document.body.style.backgroundSize = `${width}px ${height}px`;
     }
     return ok1 && ok2;
   } catch (e) {
@@ -217,8 +294,7 @@ wallpaperSize.addEventListener('change', (e) => {
     const value = e.target.value;
     if (value && value !== 'default') {
       const full = (typeof resolveWp === 'function') ? resolveWp(value) : value;
-      wallpaperPreview.style.backgroundImage = `url('${cssUrl(full)}')`;
-    previewContainer.style.display = 'block';
+      mostrarVistaPreviaFondo(full, (typeof esVideoWallpaper === 'function') && esVideoWallpaper(full));
   } else {
     previewContainer.style.display = 'none';
   }
@@ -227,37 +303,44 @@ wallpaperSize.addEventListener('change', (e) => {
   fileNameDisplay.textContent = '';
 });
 
-// Vista previa al escribir URL
+// Vista previa al escribir URL (imagen o video)
 wallpaperUrl.addEventListener('input', (e) => {
   const value = e.target.value.trim();
   if (value) {
     const full = (typeof resolveWp === 'function') ? resolveWp(value) : value;
-    wallpaperPreview.style.backgroundImage = `url('${cssUrl(full)}')`;
-    previewContainer.style.display = 'block';
+    mostrarVistaPreviaFondo(full, (typeof esVideoWallpaper === 'function') && esVideoWallpaper(full));
     wallpaperPreset.value = '';
     wallpaperFile.value = '';
     fileNameDisplay.textContent = '';
   }
 });
 
-// Vista previa al seleccionar archivo
+// Vista previa al seleccionar archivo (imagen o video)
 wallpaperFile.addEventListener('change', (e) => {
   const file = e.target.files[0];
-  if (file) {
+  if (!file) return;
+  const esVideo = (file.type && file.type.indexOf('video/') === 0)
+    || /\.(mp4|webm|ogv|m4v)$/i.test(file.name || '');
+  try {
+    // objectURL: vista previa instantánea sin leer el archivo entero.
+    // mostrarVistaPreviaFondo revoca el objectURL de la vista previa anterior.
+    const objUrl = URL.createObjectURL(file);
+    mostrarVistaPreviaFondo(objUrl, esVideo);
+    previewObjUrl = objUrl;
+  } catch (err) {
     const reader = new FileReader();
     reader.onload = (event) => {
-      wallpaperPreview.style.backgroundImage = `url('${cssUrl(event.target.result)}')`;
-      previewContainer.style.display = 'block';
-      fileNameDisplay.textContent = `Archivo: ${file.name}`;
+      mostrarVistaPreviaFondo(event.target.result, esVideo);
     };
     reader.readAsDataURL(file);
-    wallpaperPreset.value = '';
-    wallpaperUrl.value = '';
   }
+  fileNameDisplay.textContent = `Archivo: ${file.name}`;
+  wallpaperPreset.value = '';
+  wallpaperUrl.value = '';
 });
 
 // Aplicar fondo
-wallpaperForm.addEventListener('submit', (e) => {
+wallpaperForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   
   let wallpaperToApply = '';
@@ -270,6 +353,53 @@ wallpaperForm.addEventListener('submit', (e) => {
   } else if (wallpaperUrl.value.trim()) {
     wallpaperToApply = wallpaperUrl.value.trim();
   } else if (wallpaperFile.files[0]) {
+    const file = wallpaperFile.files[0];
+    const esVideo = (file.type && file.type.indexOf('video/') === 0)
+      || /\.(mp4|webm|ogv|m4v)$/i.test(file.name || '');
+    if (esVideo) {
+      // Videos locales: se guardan en IndexedDB (hasta 256 MB), no en localStorage.
+      const maxBytes = (typeof DS_WP_VIDEO_MAX === 'number') ? DS_WP_VIDEO_MAX : 256 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        let seguir = false;
+        try {
+          const msg = (typeof t === 'function' && t('wpVideoBig')) ? t('wpVideoBig') : 'El video supera 256 MB: es demasiado grande para guardarlo. Usa una URL o un video más ligero.';
+          if (typeof DSDialogs !== 'undefined' && DSDialogs.confirm) {
+            seguir = await DSDialogs.confirm(msg, {
+              title: (typeof t === 'function') ? t('wpTitle') : 'Fondo de pantalla',
+              confirmText: (typeof t === 'function') ? t('yesBtn') : 'Sí',
+              cancelText: (typeof t === 'function') ? t('noBtn') : 'No'
+            });
+          } else {
+            seguir = confirm(msg);
+          }
+        } catch (err) {
+          seguir = false;
+        }
+        if (!seguir) return;
+      }
+      (async () => {
+        let guardado = false;
+        try {
+          guardado = (typeof dsVideoBlobGuardar === 'function') ? await dsVideoBlobGuardar(file) : false;
+        } catch (err) { guardado = false; }
+        if (!guardado) {
+          try {
+            const failMsg = (typeof t === 'function' && t('wpVideoFail')) ? t('wpVideoFail') : 'No se pudo guardar el video. Prueba con una URL o un archivo más ligero.';
+            if (typeof DSDialogs !== 'undefined' && DSDialogs.confirm) {
+              await DSDialogs.confirm(failMsg, { title: (typeof t === 'function') ? t('wpTitle') : 'Fondo de pantalla', confirmText: (typeof t === 'function') ? t('infoOk') : 'Entendido' });
+            }
+          } catch (err2) {}
+          return;
+        }
+        saveWallpaper(DS_WP_VIDEO_TAG, size, width, height);
+        afterWallpaperApplied();
+        wallpaperModal.classList.remove('active');
+        wallpaperForm.reset();
+        previewContainer.style.display = 'none';
+        customSizeGroup.style.display = 'none';
+      })();
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       saveWallpaper(event.target.result, size, width, height);
@@ -309,8 +439,91 @@ wallpaperModal.addEventListener('click', (e) => {
   }
 });
 
+// ==================== BOTÓN DE SONIDO DEL VIDEO ====================
+// Botón flotante que aparece solo cuando hay un video de fondo:
+// alterna mute/unmute al instante y queda sincronizado con los ajustes
+// y el popup de la extensión (misma clave wallpaperVideoMuted).
+const DS_SVG_SOUND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const DS_SVG_MUTE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+const videoSoundBtn = document.createElement('button');
+videoSoundBtn.id = 'ds-video-sound';
+videoSoundBtn.type = 'button';
+videoSoundBtn.className = 'ds-video-sound';
+videoSoundBtn.addEventListener('click', () => {
+  if (typeof dsToggleSonidoVideo === 'function') dsToggleSonidoVideo();
+  dsRefrescarBotonSonido();
+});
+document.body.appendChild(videoSoundBtn);
+
+/**
+ * Muestra/oculta el botón de sonido según haya video de fondo activo
+ * y actualiza su icono y tooltip según el estado de mute.
+ */
+function dsRefrescarBotonSonido() {
+  try {
+    const hayVideo = !!document.getElementById('ds-wallpaper-video');
+    videoSoundBtn.style.display = hayVideo ? 'flex' : 'none';
+    if (!hayVideo) return;
+    const muted = (typeof dsVideoSonidoMuted === 'function') ? dsVideoSonidoMuted() : true;
+    videoSoundBtn.innerHTML = muted ? DS_SVG_MUTE : DS_SVG_SOUND;
+    const tip = (typeof t === 'function')
+      ? (muted ? t('videoSoundOff') : t('videoSoundOn'))
+      : (muted ? 'Activar sonido del video' : 'Silenciar video');
+    videoSoundBtn.title = tip;
+    videoSoundBtn.setAttribute('aria-label', tip);
+  } catch (e) {}
+}
+
+// ==================== BOTÓN NEWS FLOTANTE ====================
+// Botón pequeño abajo a la derecha que llama la atención con una
+// animación de pulso (grande/pequeño) hasta que el usuario lo toca;
+// al tocarlo se abre Novedades y deja de animarse para siempre.
+const newsFloatBtn = document.createElement('button');
+newsFloatBtn.id = 'ds-news-float';
+newsFloatBtn.type = 'button';
+newsFloatBtn.className = 'ds-news-float';
+newsFloatBtn.textContent = 'NEWS';
+newsFloatBtn.title = (typeof t === 'function' && t('whatsNew')) ? t('whatsNew') : 'Novedades';
+newsFloatBtn.setAttribute('aria-label', newsFloatBtn.title);
+try {
+  if (!localStorage.getItem('ds_news_seen')) newsFloatBtn.classList.add('attention');
+} catch (e) {
+  newsFloatBtn.classList.add('attention');
+}
+newsFloatBtn.addEventListener('click', () => {
+  newsFloatBtn.classList.remove('attention');
+  try { localStorage.setItem('ds_news_seen', '1'); } catch (e) {}
+  dsMostrarNovedades((typeof dsVersionActual === 'function') ? dsVersionActual() : '', null);
+});
+document.body.appendChild(newsFloatBtn);
+
+// Sincronización en vivo: si el sonido se cambia desde ajustes o popup
+// con el inicio abierto, se aplica al instante (evento storage entre
+// documentos del mismo origen de la extensión).
+window.addEventListener('storage', (e) => {
+  if (e.key === 'wallpaperVideoMuted') {
+    if (typeof dsAplicarSonidoVideo === 'function') dsAplicarSonidoVideo();
+    dsRefrescarBotonSonido();
+  }
+});
+
 // Cargar fondo al iniciar
 loadWallpaper();
+dsRefrescarBotonSonido();
+
+// ==================== PANTALLA DE CARGA ====================
+// Se muestra hasta que la app está lista; si el PC es lento, el CSS la
+// oculta sola a los ~7 s aunque el JS tarde.
+function ocultarPantallaCarga() {
+  const l = document.getElementById('ds-loader');
+  if (!l) return;
+  l.classList.add('done');
+  setTimeout(() => { try { l.remove(); } catch (e) {} }, 500);
+}
+if (document.readyState === 'complete') ocultarPantallaCarga();
+else window.addEventListener('load', ocultarPantallaCarga, { once: true });
+setTimeout(ocultarPantallaCarga, 4000);
 
 // ==================== ACCESOS RÁPIDOS ====================
 
@@ -1438,6 +1651,36 @@ function sanearUrlAcceso(url) {
 
 const fallbackShortcutIcon = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%2270%22 font-size=%2270%22%3EW%3C/text%3E%3C/svg%3E';
 
+/**
+ * Abre una URL en una ventana nueva e independiente del navegador.
+ * Método principal: window.open con 'popup=yes' (igual que el ejemplo de
+ * accesos directos: abre ventana aparte, no pestaña, sin tocar la actual).
+ * Respaldo: browser.windows.create / chrome.windows.create.
+ * @param {string} url URL destino ya saneada.
+ */
+function abrirAccesoEnVentana(url) {
+  // 1) window.open 'popup=yes' → ventana nueva del mismo navegador.
+  try {
+    const w = window.open(url, '_blank', 'popup=yes,width=1100,height=800');
+    if (w) return;
+  } catch (e) {}
+  // 2) API de ventanas de la extensión.
+  try {
+    const api = (typeof browser !== 'undefined' && browser.windows && browser.windows.create)
+      ? browser.windows
+      : (typeof chrome !== 'undefined' && chrome.windows && chrome.windows.create ? chrome.windows : null);
+    if (api) {
+      try {
+        const r = api.create({ url: url });
+        if (r && typeof r.catch === 'function') r.catch(() => {});
+        return;
+      } catch (e2) {}
+    }
+  } catch (e) {}
+  // 3) Último recurso: navegar en la pestaña actual.
+  try { window.location.href = url; } catch (e3) {}
+}
+
 function renderShortcuts() {
   shortcutsContainer.innerHTML = '';
 
@@ -1667,6 +1910,47 @@ function saveShortcutOrderFromDom() {
 
   saveShortcuts();
 }
+
+// Clic central de la rueda sobre un acceso: abrir en una ventana nueva e
+// independiente del navegador (browser.windows.create), sin tocar la actual.
+// mousedown preventDefault evita el autoscroll del botón central.
+shortcutsContainer.addEventListener('mousedown', (e) => {
+  if (e.button === 1 && e.target.closest('.shortcut-card:not(.add-new):not(.shortcut-placeholder)')
+      && !e.target.closest('.shortcut-actions')) {
+    e.preventDefault();
+  }
+});
+shortcutsContainer.addEventListener('auxclick', (e) => {
+  if (e.button !== 1) return;
+  const card = e.target && e.target.closest ? e.target.closest('.shortcut-card') : null;
+  if (!card || card.classList.contains('add-new') || card.classList.contains('shortcut-placeholder')) return;
+  if (e.target.closest('.shortcut-actions')) return;
+  e.preventDefault();
+  const id = Number(card.dataset.shortcutId);
+  const shortcut = shortcuts.find((s) => s.id === id);
+  if (!shortcut) return;
+  const destino = sanearUrlAcceso(shortcut.url);
+  if (destino) abrirAccesoEnVentana(destino);
+});
+
+// Rueda en cualquier parte de la página: cambiar de categoría (General, las
+// creadas por el usuario, etc.). Rueda abajo = siguiente, arriba = anterior.
+// Se ignora dentro de campos de texto y modales abiertos.
+let wheelCatSwitchAt = 0;
+document.addEventListener('wheel', (e) => {
+  if (categories.length < 2) return;
+  const tEl = e.target;
+  if (tEl && tEl.closest && tEl.closest(
+    'input, textarea, select, [contenteditable="true"], .modal-overlay.active, .ds-modal-overlay, .ds-confirm-overlay'
+  )) return;
+  // Solo gesto vertical dominante; el horizontal no cambia de categoría.
+  if (!e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX || 0)) return;
+  e.preventDefault();
+  const now = Date.now();
+  if (now - wheelCatSwitchAt < 350) return;
+  wheelCatSwitchAt = now;
+  stepCat(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
 
 shortcutsContainer.addEventListener('dragover', (e) => {
   if (!draggedShortcutId) return;
@@ -2148,6 +2432,123 @@ if (helpModal && window.location.hash === '#ayuda') {
     history.replaceState(null, '', window.location.pathname);
   } catch (e) {}
 }
+
+// ==================== NOVEDADES / ACTUALIZACIÓN ====================
+const DS_VER_KEY = 'ds_app_version';
+
+function dsLang() {
+  try {
+    const s = JSON.parse(localStorage.getItem('darkSnowFConfig') || '{}');
+    if (s.lang === 'en') return 'en';
+  } catch (e) {}
+  return 'es';
+}
+
+// Modal de novedades (data-news-modal): logo, versión, lista numerada
+// y créditos con enlace a la web. Se llena en cada apertura.
+const newsModal = document.querySelector('[data-news-modal]');
+const newsVersionEl = document.querySelector('[data-news-version]');
+const newsListEl = document.querySelector('[data-news-list]');
+const newsCloseBtn = document.querySelector('[data-news-close]');
+let newsResolver = null;
+
+/**
+ * Cierra el modal de novedades y resuelve la promesa pendiente.
+ */
+function dsCerrarNovedades() {
+  if (newsModal) newsModal.classList.remove('active');
+  if (newsResolver) {
+    const r = newsResolver;
+    newsResolver = null;
+    r();
+  }
+}
+
+if (newsModal) {
+  newsModal.addEventListener('click', (e) => {
+    if (e.target === newsModal) dsCerrarNovedades();
+  });
+}
+if (newsCloseBtn) {
+  newsCloseBtn.addEventListener('click', dsCerrarNovedades);
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && newsModal && newsModal.classList.contains('active')) {
+    dsCerrarNovedades();
+  }
+});
+
+/**
+ * Muestra el modal de novedades. Si `previo` es una versión distinta,
+ * la cabecera indica la actualización "de X a Y".
+ * @param {string} version Versión a mostrar (por defecto la actual).
+ * @param {string|null} previo Versión anterior conocida, o null.
+ * @returns {Promise<void>} Se resuelve al cerrar el modal.
+ */
+function dsMostrarNovedades(version, previo) {
+  return new Promise((resolve) => {
+    const actual = version || ((typeof dsVersionActual === 'function') ? dsVersionActual() : '');
+    const lang = dsLang();
+    const items = (typeof dsNotasVersion === 'function') ? dsNotasVersion(actual, lang) : [];
+    const lista = items.length ? items : [
+      (typeof t === 'function' && t('updateGeneric')) ? t('updateGeneric') : 'Correcciones y mejoras.'
+    ];
+    if (newsVersionEl) {
+      if (previo && previo !== actual) {
+        const from = (typeof t === 'function' && t('updateFrom')) ? t('updateFrom') : 'DarkSnowF se actualizó de';
+        const to = (typeof t === 'function' && t('updateTo')) ? t('updateTo') : 'a';
+        newsVersionEl.textContent = from + ' ' + previo + ' ' + to + ' ' + actual;
+      } else {
+        newsVersionEl.textContent = 'v' + actual;
+      }
+    }
+    if (newsListEl) {
+      newsListEl.innerHTML = '';
+      lista.forEach((it, i) => {
+        const row = document.createElement('div');
+        row.className = 'ds-news-item';
+        const num = document.createElement('span');
+        num.className = 'ds-news-num';
+        num.textContent = (i + 1) + '.';
+        const txt = document.createElement('span');
+        txt.textContent = it;
+        row.append(num, txt);
+        newsListEl.appendChild(row);
+      });
+    }
+    if (!newsModal) {
+      resolve();
+      return;
+    }
+    newsResolver = resolve;
+    newsModal.classList.add('active');
+  });
+}
+
+async function dsVerificarActualizacion() {
+  try {
+    const actual = (typeof dsVersionActual === 'function') ? dsVersionActual() : '';
+    if (!actual) return;
+    const previo = localStorage.getItem(DS_VER_KEY);
+    // Instalación nueva (sin versión previa): no mostrar aviso de update.
+    if (!previo || previo === actual) {
+      localStorage.setItem(DS_VER_KEY, actual);
+      return;
+    }
+    await dsMostrarNovedades(actual, previo);
+    localStorage.setItem(DS_VER_KEY, actual);
+  } catch (e) {}
+}
+
+const whatsNewBtn = document.querySelector('[data-whatsnew-btn]');
+if (whatsNewBtn) {
+  whatsNewBtn.addEventListener('click', () => {
+    dsMostrarNovedades((typeof dsVersionActual === 'function') ? dsVersionActual() : '', null);
+  });
+}
+
+// Aviso de actualización: una sola vez por versión, tras la carga.
+setTimeout(() => { dsVerificarActualizacion(); }, 900);
 
 if (wallpaperModal && window.location.hash === '#fondo') {
   wallpaperModal.classList.add('active');

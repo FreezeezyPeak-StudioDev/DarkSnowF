@@ -207,6 +207,17 @@
       if (!wp && typeof defaultWallpaper === 'function') wp = defaultWallpaper();
       if (wp && wp !== 'default') {
         const size = localStorage.getItem('wallpaperSize') || 'cover';
+        // Video: se reproduce con <video> fijo (misma capa que #ds-wallpaper).
+        // DS_WP_VIDEO_TAG = video guardado en IndexedDB (hasta 256 MB).
+        if (typeof esVideoWallpaper === 'function' && esVideoWallpaper(wp)) {
+          if (wp === DS_WP_VIDEO_TAG && typeof dsAplicarVideoGuardado === 'function') {
+            dsAplicarVideoGuardado(size);
+          } else if (typeof aplicarVideoFondo === 'function') {
+            aplicarVideoFondo(wp, size);
+          }
+          console.log('Fondo de video aplicado en página secundaria');
+        } else {
+        if (typeof quitarVideoFondo === 'function') quitarVideoFondo();
         const w = localStorage.getItem('wallpaperWidth');
         const h = localStorage.getItem('wallpaperHeight');
         const bg = document.createElement('div');
@@ -223,6 +234,9 @@
         bg.style.backgroundSize = (size === 'custom' && w && h) ? (w + 'px ' + h + 'px') : 'cover';
         document.body.appendChild(bg);
         console.log('Fondo aplicado en página secundaria');
+        }
+      } else if (typeof quitarVideoFondo === 'function') {
+        quitarVideoFondo();
       }
     } catch (e) {}
   }

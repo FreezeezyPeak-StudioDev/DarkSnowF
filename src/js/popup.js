@@ -16,6 +16,7 @@
       license: 'Licencia',
       credits: 'Créditos',
       newWindow: 'Nueva ventana',
+      videoSound: 'Sonido del video',
       back: 'Atrás',
       profiles: 'Perfiles',
       soonTitle: 'Próximamente',
@@ -33,6 +34,7 @@
       license: 'License',
       credits: 'Credits',
       newWindow: 'New window',
+      videoSound: 'Video sound',
       back: 'Back',
       profiles: 'Profiles',
       soonTitle: 'Coming soon',
@@ -378,6 +380,29 @@
         }
         setTimeout(window.close, 200);
       });
+    }
+
+    // Sonido del video de fondo: alterna la clave wallpaperVideoMuted
+    // ('1' = silenciado). El inicio y los ajustes leen la misma clave.
+    const sndBtn = document.querySelector('[data-video-sound]');
+    if (sndBtn) {
+      const sndLabel = sndBtn.querySelector('span');
+      const sndText = sndLabel ? sndLabel.textContent : '';
+      const SVG_SND = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#e8eef8"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" stroke="#e8eef8" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      const SVG_MUT = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#9aa7c4"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#9aa7c4" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      const renderSnd = () => {
+        let muted = false;
+        try { muted = localStorage.getItem('wallpaperVideoMuted') === '1'; } catch (e) {}
+        sndBtn.classList.toggle('off', muted);
+        sndBtn.innerHTML = (muted ? SVG_MUT : SVG_SND) + '<span data-pl="videoSound">' + sndText + '</span>';
+      };
+      sndBtn.addEventListener('click', () => {
+        let muted = false;
+        try { muted = localStorage.getItem('wallpaperVideoMuted') === '1'; } catch (e) {}
+        try { localStorage.setItem('wallpaperVideoMuted', muted ? '0' : '1'); } catch (e) {}
+        renderSnd();
+      });
+      renderSnd();
     }
 
     applyPopupLang();

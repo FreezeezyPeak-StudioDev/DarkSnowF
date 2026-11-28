@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DarkSnowF | Inicio</title>
-  <link rel="icon" href="assets/Texturas/Logos/DarkSnowF.png?v=1.1.3" type="image/png">
+  <link rel="icon" href="assets/Texturas/Logos/DarkSnowF.png?v=2.0.0" type="image/png">
   <link rel="stylesheet" href="src/css/index-styles.css">
   <link rel="stylesheet" href="src/css/movil.css">
   <style id="ds-home-cursor">
@@ -23,6 +23,13 @@
   <link rel="stylesheet" href="src/css/dialogs.css">
 </head>
 <body>
+  <!-- Pantalla de carga: se oculta sola al estar listo (o por CSS si el JS tarda) -->
+  <div id="ds-loader" aria-hidden="true">
+    <img class="ds-loader-logo" src="assets/Texturas/Logos/DarkSnowF.png" alt="">
+    <div class="ds-loader-spin"></div>
+    <div class="ds-loader-txt" data-i18n="loading">Cargando…</div>
+  </div>
+
   <!-- Overlay para cerrar sidebar -->
   <div class="sidebar-overlay" data-sidebar-overlay></div>
 
@@ -37,6 +44,7 @@
         <li><a href="Index.html"><img class="sidebar-icon" src="assets/Texturas/UI/Menu.svg" alt=""><span data-i18n="home">Inicio</span></a></li>
         <li><button class="sidebar-link" data-wallpaper-btn><img class="sidebar-icon" src="assets/Texturas/UI/EditarFondo.svg" alt=""><span data-i18n="wallpaper">Cambiar fondo</span></button></li>
         <li><a href="pages/config.html"><img class="sidebar-icon" src="assets/Texturas/UI/Editar.svg" alt=""><span data-i18n="settings">Configuración</span></a></li>
+        <li><button class="sidebar-link news" data-whatsnew-btn><img class="sidebar-icon" src="assets/Texturas/UI/Ayuda.svg" alt=""><span>NEWS</span></button></li>
         <li><a href="pages/credit.html"><img class="sidebar-icon" src="assets/Texturas/UI/Creditos.svg" alt=""><span data-i18n="credits">Créditos</span></a></li>
         <li><a href="pages/License.html"><img class="sidebar-icon" src="assets/Texturas/UI/Licencia.svg" alt=""><span data-i18n="license">Licencia</span></a></li>
         <li><button class="sidebar-link" data-help-btn><img class="sidebar-icon" src="assets/Texturas/UI/Ayuda.svg" alt=""><span data-i18n="help">Ayuda</span></button></li>
@@ -66,7 +74,7 @@
         <a href="#" data-coming-soon="itch" aria-label="itch.io">
           <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="11" rx="4" fill="#FA5C5C"/><circle cx="9" cy="12.5" r="1.6" fill="#fff"/><circle cx="15" cy="12.5" r="1.6" fill="#fff"/></svg>
         </a>
-        <a href="#" data-coming-soon="web" aria-label="Mi web">
+        <a href="https://freezeezypeak-web.freezeezypeak.workers.dev/" target="_blank" rel="noopener" aria-label="Mi web">
           <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#2E9BD6"/><ellipse cx="12" cy="12" rx="4" ry="9" stroke="#fff" stroke-width="1.6" fill="none"/><line x1="3.5" y1="12" x2="20.5" y2="12" stroke="#fff" stroke-width="1.6"/></svg>
         </a>
       </div>
@@ -85,7 +93,7 @@
   <main class="main-container">
     <!-- Logo centrado -->
     <div class="logo-container">
-      <img src="assets/Texturas/Logos/DarkSnowF.png?v=1.1.3" alt="Logo DarkSnowF">
+      <img src="assets/Texturas/Logos/DarkSnowF.png?v=2.0.0" alt="Logo DarkSnowF">
       <h1>DarkSnowF</h1>
       <div class="season-greet" data-season style="display: none;"></div>
     </div>
@@ -246,7 +254,7 @@
             type="url" 
             id="wallpaper-url" 
             name="url" 
-            placeholder="https://ejemplo.com/imagen.jpg"
+            placeholder="https://ejemplo.com/fondo.jpg o video.mp4"
           >
           <small data-i18n="wpUrlHint">URL de una imagen desde internet</small>
         </div>
@@ -255,7 +263,7 @@
           <input 
             type="file" 
             id="wallpaper-file" 
-            accept="image/*"
+            accept="image/*,video/*"
             style="display: none;"
           >
           <button type="button" class="file-btn" data-wallpaper-file-btn data-i18n="wpChooseFile">
@@ -325,6 +333,25 @@
       <div class="modal-actions">
         <button type="button" class="modal-btn secondary" data-help-guide><span data-i18n="helpGuide">Ver guía inicial</span></button>
         <button type="button" class="modal-btn primary" data-help-close><span data-i18n="helpClose">Entendido</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de novedades / actualización -->
+  <div class="modal-overlay" data-news-modal>
+    <div class="modal ds-news-modal">
+      <img class="ds-news-logo" src="assets/Texturas/Logos/DarkSnowF.png" alt="DarkSnowF">
+      <h2 data-i18n="whatsNew">Novedades</h2>
+      <p class="ds-news-version" data-news-version></p>
+      <div class="ds-news-list" data-news-list></div>
+      <p class="ds-news-org">
+        <span data-i18n="devByOrg">Desarrollado por</span>
+        <strong>Freezeezy Peak</strong>
+        <span class="ds-news-org-sep">·</span>
+        <a class="ds-news-link" href="https://freezeezypeak-web.freezeezypeak.workers.dev/" target="_blank" rel="noopener">freezeezypeak-web</a>
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn primary" data-news-close><span data-i18n="infoOk">Entendido</span></button>
       </div>
     </div>
   </div>
@@ -399,6 +426,7 @@
   <script src="src/js/snow.js"></script>
   <script src="src/js/festive.js"></script>
   <script src="src/js/rotate.js"></script>
+  <script src="src/js/releases.js"></script>
   <script src="src/js/index-app.js"></script>
   <script src="src/js/search-suggest.js"></script>
   <script src="src/js/onboarding.js"></script>
