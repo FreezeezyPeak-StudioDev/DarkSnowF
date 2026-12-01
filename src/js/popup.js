@@ -59,6 +59,38 @@
     return 'es';
   }
 
+  /**
+   * Construye el icono de sonido como nodo SVG.
+   *
+   * Se arma con la API del DOM (createElementNS) en lugar de `innerHTML`
+   * para cumplir las políticas de seguridad de AMO y evitar inyección de
+   * marcado.
+   *
+   * @param {boolean} muted Estado de silencio del video de fondo.
+   * @returns {SVGSVGElement} Icono listo para insertar.
+   */
+  function svgSonidoPopup(muted) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const color = muted ? '#9aa7c4' : '#e8eef8';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    const speaker = document.createElementNS(NS, 'path');
+    speaker.setAttribute('d', 'M4 9v6h4l5 4V5L8 9H4z');
+    speaker.setAttribute('fill', color);
+    const waves = document.createElementNS(NS, 'path');
+    waves.setAttribute(
+      'd',
+      muted ? 'M16.5 9.5l5 5M21.5 9.5l-5 5' : 'M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11'
+    );
+    waves.setAttribute('stroke', color);
+    waves.setAttribute('stroke-width', '1.8');
+    waves.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(speaker);
+    svg.appendChild(waves);
+    return svg;
+  }
+
   function applyPopupLang() {
     const d = POPUP_STRINGS[popupLang()] || POPUP_STRINGS.es;
     document.querySelectorAll('[data-pl]').forEach((el) => {
@@ -388,13 +420,16 @@
     if (sndBtn) {
       const sndLabel = sndBtn.querySelector('span');
       const sndText = sndLabel ? sndLabel.textContent : '';
-      const SVG_SND = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#e8eef8"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" stroke="#e8eef8" stroke-width="1.8" stroke-linecap="round"/></svg>';
-      const SVG_MUT = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#9aa7c4"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="#9aa7c4" stroke-width="1.8" stroke-linecap="round"/></svg>';
       const renderSnd = () => {
         let muted = false;
         try { muted = localStorage.getItem('wallpaperVideoMuted') === '1'; } catch (e) {}
         sndBtn.classList.toggle('off', muted);
-        sndBtn.innerHTML = (muted ? SVG_MUT : SVG_SND) + '<span data-pl="videoSound">' + sndText + '</span>';
+        // El nodo del texto se conserva para no perder la traducción aplicada.
+        const label = sndBtn.querySelector('[data-pl="videoSound"]');
+        const labelEl = document.createElement('span');
+        labelEl.setAttribute('data-pl', 'videoSound');
+        labelEl.textContent = label ? label.textContent : sndText;
+        sndBtn.replaceChildren(svgSonidoPopup(muted), labelEl);
       };
       sndBtn.addEventListener('click', () => {
         let muted = false;

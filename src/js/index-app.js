@@ -443,8 +443,38 @@ wallpaperModal.addEventListener('click', (e) => {
 // Botón flotante que aparece solo cuando hay un video de fondo:
 // alterna mute/unmute al instante y queda sincronizado con los ajustes
 // y el popup de la extensión (misma clave wallpaperVideoMuted).
-const DS_SVG_SOUND = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const DS_SVG_MUTE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+/**
+ * Construye el icono de sonido del video como nodo SVG.
+ *
+ * Usa la API del DOM (createElementNS) en lugar de `innerHTML` para cumplir
+ * las políticas de seguridad de AMO y evitar la inyección de marcado.
+ *
+ * @param {boolean} muted Indica si el video está silenciado.
+ * @returns {SVGSVGElement} Icono con el tamaño y color heredados por CSS.
+ */
+function dsIconoSonido(muted) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('fill', 'none');
+  const speaker = document.createElementNS(NS, 'path');
+  speaker.setAttribute('d', 'M4 9v6h4l5 4V5L8 9H4z');
+  speaker.setAttribute('fill', 'currentColor');
+  const waves = document.createElementNS(NS, 'path');
+  waves.setAttribute(
+    'd',
+    muted ? 'M16.5 9.5l5 5M21.5 9.5l-5 5' : 'M16.5 9a4.2 4.2 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11'
+  );
+  waves.setAttribute('stroke', 'currentColor');
+  waves.setAttribute('stroke-width', '1.8');
+  waves.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(speaker);
+  svg.appendChild(waves);
+  return svg;
+}
+
 
 const videoSoundBtn = document.createElement('button');
 videoSoundBtn.id = 'ds-video-sound';
@@ -466,7 +496,7 @@ function dsRefrescarBotonSonido() {
     videoSoundBtn.style.display = hayVideo ? 'flex' : 'none';
     if (!hayVideo) return;
     const muted = (typeof dsVideoSonidoMuted === 'function') ? dsVideoSonidoMuted() : true;
-    videoSoundBtn.innerHTML = muted ? DS_SVG_MUTE : DS_SVG_SOUND;
+    videoSoundBtn.replaceChildren(dsIconoSonido(muted));
     const tip = (typeof t === 'function')
       ? (muted ? t('videoSoundOff') : t('videoSoundOn'))
       : (muted ? 'Activar sonido del video' : 'Silenciar video');
